@@ -1,11 +1,13 @@
 #include "../authpro.h"
 
+#include "internal/crypto.h"
 #include "internal/http.h"
 #include "internal/json.h"
 
 #include <windows.h>
 
 #include <algorithm>
+#include <fstream>
 #include <iterator>
 #include <utility>
 
@@ -42,6 +44,17 @@ std::string WindowsUserName() {
     std::wstring name(buffer);
     if (name.size() > 128) name.resize(128);
     return detail::WideToUtf8(name);
+}
+
+// SHA-256 of this program's .exe, for the dashboard's hash check; empty if it cannot be read.
+std::string ProgramHash() {
+    std::wstring path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    if (length == 0 || length >= path.size()) return {};
+    path.resize(length);
+    std::ifstream file(path, std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    return file.bad() || bytes.empty() ? std::string() : detail::Sha256Hex(bytes);
 }
 
 bool IsRevokedStatus(long status) {
@@ -202,7 +215,7 @@ void api::init() {
         detail::RequestOptions options;
         options.signing_public_key_hex = public_key;
         const std::string body = "{\"name\":" + JsonEscape(name) + Field("ownerid", ownerid) +
-            Field("client_version", version) + "}";
+            Field("client_version", version) + Field("hash", ProgramHash()) + "}";
         const HttpResponse reply = detail::SendRequest(url, "/v1/project/status", L"POST", body, options);
         if (reply.signature_invalid) {
             // An unknown name/ownerid gets an unsigned reply, so it lands here too.
