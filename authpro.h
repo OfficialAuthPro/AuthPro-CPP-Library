@@ -87,7 +87,8 @@ namespace AuthPro {
         // True when this machine's HWID or IP is blacklisted.
         bool checkblack();
 
-        // Global application variable (requires a login).
+        // Global application variable. Public variables (dashboard: "Require client authentication"
+        // off) can be read after init() without a login; the others need a login.
         std::string var(std::string varid);
         // Per-user variables (account logins only).
         std::string getvar(std::string var);
@@ -96,6 +97,9 @@ namespace AuthPro {
         // Bans the logged-in user or license and blacklists this HWID.
         void ban(std::string reason = "");
         void log(std::string message);
+        // Sends a named event (requires a login): it is logged and delivered to dashboard webhooks
+        // subscribed to "client.<event_name>" or "*". event_name: 1-128 characters; details: up to 4096.
+        void event(std::string event_name, std::string details = "");
         std::vector<unsigned char> download(std::string fileid);
         // Calls a dashboard webhook through the server; json_body must be a JSON object.
         // Returns the receiver's response body.

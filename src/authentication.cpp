@@ -314,7 +314,7 @@ bool api::checkblack() {
 }
 
 std::string api::var(std::string varid) {
-    if (!ready(true)) return {};
+    if (!ready(false)) return {};  // the server decides: public variables need no session
     try {
         const HttpResponse reply = post("/v1/variable/get", Field("name", varid) + session_fields());
         return finish(reply) ? FindStringField(reply.body, 0, "value") : std::string{};
@@ -360,6 +360,15 @@ void api::log(std::string message) {
     if (!ready(true)) return;
     try {
         finish(post("/v1/log", Field("message", message) + Field("pc_user", WindowsUserName()) + session_fields()));
+    } catch (...) {
+        fail("Invalid input");
+    }
+}
+
+void api::event(std::string event_name, std::string details) {
+    if (!ready(true)) return;
+    try {
+        finish(post("/v1/events", Field("event", event_name) + Field("details", details) + session_fields()));
     } catch (...) {
         fail("Invalid input");
     }
