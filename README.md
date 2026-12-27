@@ -8,8 +8,6 @@ C++ library for [AuthPro](https://authpro.cc), the hosted license key and accoun
 
 We provide **no support** for adding AuthPro to your applications. If this page and the documentation aren't enough, learn more about C++ first.
 
-AuthPro is hosted only. It can't be self-hosted.
-
 ## Requirements
 
 - Windows 10 or 11.
