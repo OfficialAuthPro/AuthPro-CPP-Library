@@ -110,6 +110,8 @@ namespace AuthPro {
         void changeUsername(std::string newusername);
         void changePassword(std::string current_password, std::string new_password);
         void fetchstats();
+        // Usernames of the accounts online in the last 5 minutes (at most 1000). Empty on failure; see response.
+        std::vector<std::string> fetchonline();
         void logout();
 
         // Background session check. on_revoked runs on the monitor thread once, when the server

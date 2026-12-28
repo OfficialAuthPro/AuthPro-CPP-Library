@@ -419,6 +419,21 @@ std::string FindArrayField(
     return json.substr(range.begin, range.end - range.begin);
 }
 
+std::vector<size_t> ArrayElementStarts(const std::string& json);
+
+std::vector<std::string> FindStringArrayField(
+    const std::string& json,
+    size_t objectStart,
+    const std::string& field) {
+    const std::string array = FindArrayField(json, objectStart, field);
+    std::vector<std::string> values;
+    for (size_t position : ArrayElementStarts(array)) {
+        std::string value;
+        if (ParseJsonString(array, position, &value)) values.push_back(std::move(value));
+    }
+    return values;
+}
+
 std::vector<size_t> ArrayElementStarts(const std::string& json) {
     std::vector<size_t> starts;
     size_t position = 0;

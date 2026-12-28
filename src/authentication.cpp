@@ -198,8 +198,17 @@ void api::init() {
     try {
         app_id_.clear();
         app_data = appdata{};
-        if (public_key.empty()) {
-            fail("A public key is required (dashboard > Settings > Application credentials)");
+        const std::string where = " (dashboard > Settings > Application credentials)";
+        const auto blank = [](const std::string& value) { return value.find_first_not_of(" \t\r\n") == std::string::npos; };
+        for (const auto& [label, value] : { std::pair<const char*, const std::string*>{ "name", &name },
+                 { "ownerid", &ownerid }, { "public key", &public_key } }) {
+            if (blank(*value)) {
+                fail((std::string(label) + " is missing" + where).c_str());
+                return;
+            }
+        }
+        if (std::array<std::uint8_t, 64> key{}; !detail::ParsePublicKeyHex(public_key, key)) {
+            fail(("public key is not valid; copy it again" + where).c_str());
             return;
         }
         if (detail::UrlParts parts; !detail::ParseUrl(url, "", parts)) {
@@ -217,9 +226,12 @@ void api::init() {
         const std::string body = "{\"name\":" + JsonEscape(name) + Field("ownerid", ownerid) +
             Field("client_version", version) + Field("hash", ProgramHash()) + "}";
         const HttpResponse reply = detail::SendRequest(url, "/v1/project/status", L"POST", body, options);
+        if (reply.not_found) {
+            fail(("No application matches this name and ownerid" + where).c_str());
+            return;
+        }
         if (reply.signature_invalid) {
-            // An unknown name/ownerid gets an unsigned reply, so it lands here too.
-            fail("Server response signature is invalid; check name, ownerid and public_key (dashboard > Settings > Application credentials)");
+            fail(("Server response signature is invalid; check the public key" + where).c_str());
             return;
         }
         if (!finish(reply)) return;
@@ -482,6 +494,18 @@ void api::fetchstats() {
         app_data.numOnlineUsers = number("online_users");
     } catch (...) {
         fail("Invalid input");
+    }
+}
+
+std::vector<std::string> api::fetchonline() {
+    if (!ready(true)) return {};
+    try {
+        const HttpResponse reply = post("/v1/online", session_fields());
+        if (!finish(reply)) return {};
+        return detail::FindStringArrayField(reply.body, 0, "users");
+    } catch (...) {
+        fail("Invalid input");
+        return {};
     }
 }
 

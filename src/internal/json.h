@@ -46,6 +46,11 @@ std::string FindObjectFieldText(
     const std::string& json,
     size_t object_start,
     const std::string& field);
+// The strings of an array-valued field; elements that are not strings are skipped.
+std::vector<std::string> FindStringArrayField(
+    const std::string& json,
+    size_t object_start,
+    const std::string& field);
 // Reads an integer-valued field (no fraction/exponent) that fits in a long long.
 bool FindIntegerField(
     const std::string& json,

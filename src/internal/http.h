@@ -19,6 +19,8 @@ struct HttpResponse {
     long retry_after_seconds{ 0 };
     // True when a signing key is configured and the response signature did not verify.
     bool signature_invalid{ false };
+    // An unsigned 404: the server found no application with this name and ownerid.
+    bool not_found{ false };
 };
 
 struct UrlParts {

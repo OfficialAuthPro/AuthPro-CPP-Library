@@ -447,6 +447,9 @@ HttpResponse SendRequest(
             options.signing_public_key_hex, nonce, timestamp, static_cast<long>(status_code),
             WideToUtf8(method), WideToUtf8(url.path), request_body, response.body, signature)) {
         failed.signature_invalid = true;
+        // The server cannot sign for an application it cannot find, so an unsigned 404 means a wrong name or ownerid.
+        // Only init's error message depends on it; the reply is still refused.
+        failed.not_found = status_code == 404 && signature.empty();
         return failed;
     }
     response.status_code = static_cast<long>(status_code);
